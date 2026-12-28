@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#1B5E20</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#C8E6C9</color>
+    <color name="brand_on_primary_container">#082B0C</color>
+
+    <color name="status_active_bg">#E8F5E9</color>
+    <color name="status_active_fg">#1B5E20</color>
+    <color name="status_warning_bg">#FFF3E0</color>
+    <color name="status_warning_fg">#E65100</color>
+    <color name="status_paused_bg">#ECEFF1</color>
+    <color name="status_paused_fg">#455A64</color>
+
+    <color name="badge_muted_bg">#FFEBEE</color>
+    <color name="badge_muted_fg">#B71C1C</color>
+    <color name="badge_allowed_bg">#E8F5E9</color>
+    <color name="badge_allowed_fg">#1B5E20</color>
+
+    <color name="ic_launcher_bg">#1B5E20</color>
+</resources>
