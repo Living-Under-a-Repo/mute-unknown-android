@@ -14,6 +14,8 @@
 
     <color name="badge_muted_bg">#4A151B</color>
     <color name="badge_muted_fg">#FFCDD2</color>
+    <color name="badge_vibrated_bg">#3E2708</color>
+    <color name="badge_vibrated_fg">#FFCC80</color>
     <color name="badge_allowed_bg">#133317</color>
     <color name="badge_allowed_fg">#A5D6A7</color>
 

@@ -2,8 +2,15 @@
 
 import org.json.JSONObject
 
+enum class UnknownCallAction {
+    MUTE,
+    VIBRATE,
+    REJECT
+}
+
 enum class FilterAction {
     MUTED,
+    VIBRATED,
     ALLOWED,
     REJECTED
 }

@@ -14,13 +14,28 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_MASTER_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_MASTER_ENABLED, value).apply()
 
+    var unknownCallAction: UnknownCallAction
+        get() {
+            val saved = prefs.getString(KEY_UNKNOWN_CALL_ACTION, null)
+            if (saved != null) {
+                return try {
+                    UnknownCallAction.valueOf(saved)
+                } catch (_: Exception) {
+                    UnknownCallAction.MUTE
+                }
+            }
+            // Migrate legacy reject boolean if present from v1.0.0
+            return if (prefs.getBoolean(KEY_REJECT_UNKNOWN_CALLS_LEGACY, false)) {
+                UnknownCallAction.REJECT
+            } else {
+                UnknownCallAction.MUTE
+            }
+        }
+        set(value) = prefs.edit().putString(KEY_UNKNOWN_CALL_ACTION, value.name).apply()
+
     var mutePrivateCallers: Boolean
         get() = prefs.getBoolean(KEY_MUTE_PRIVATE_CALLERS, true)
         set(value) = prefs.edit().putBoolean(KEY_MUTE_PRIVATE_CALLERS, value).apply()
-
-    var rejectInsteadOfMuteCalls: Boolean
-        get() = prefs.getBoolean(KEY_REJECT_UNKNOWN_CALLS, false)
-        set(value) = prefs.edit().putBoolean(KEY_REJECT_UNKNOWN_CALLS, value).apply()
 
     var allowRepeatCallers: Boolean
         get() = prefs.getBoolean(KEY_ALLOW_REPEAT_CALLERS, false)
@@ -85,7 +100,7 @@ class PrefsManager(context: Context) {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
-        var callsMuted = 0
+        var callsScreened = 0
         var callsAllowed = 0
 
         for (event in getActivityLog()) {
@@ -93,10 +108,10 @@ class PrefsManager(context: Context) {
             if (event.action == FilterAction.ALLOWED) {
                 callsAllowed++
             } else {
-                callsMuted++
+                callsScreened++
             }
         }
-        return TodayStats(callsMuted, callsAllowed)
+        return TodayStats(callsScreened, callsAllowed)
     }
 
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
@@ -117,8 +132,9 @@ class PrefsManager(context: Context) {
         private const val MAX_LOG_SIZE = 200
 
         private const val KEY_MASTER_ENABLED = "master_enabled"
+        private const val KEY_UNKNOWN_CALL_ACTION = "unknown_call_action"
         private const val KEY_MUTE_PRIVATE_CALLERS = "mute_private_callers"
-        private const val KEY_REJECT_UNKNOWN_CALLS = "reject_unknown_calls"
+        private const val KEY_REJECT_UNKNOWN_CALLS_LEGACY = "reject_unknown_calls"
         private const val KEY_ALLOW_REPEAT_CALLERS = "allow_repeat_callers"
         private const val KEY_ALLOWLIST = "allowlist"
         private const val KEY_ACTIVITY_LOG = "activity_log"

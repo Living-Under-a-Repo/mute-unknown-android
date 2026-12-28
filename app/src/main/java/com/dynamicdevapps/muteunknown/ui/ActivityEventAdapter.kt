@@ -45,15 +45,15 @@ class ActivityEventAdapter(
         fun bind(event: ActivityEvent) {
             val ctx = binding.root.context
 
-            val isAllowed = event.action == FilterAction.ALLOWED
-            val badgeBg = ContextCompat.getColor(
-                ctx,
-                if (isAllowed) R.color.badge_allowed_bg else R.color.badge_muted_bg
-            )
-            val badgeFg = ContextCompat.getColor(
-                ctx,
-                if (isAllowed) R.color.badge_allowed_fg else R.color.badge_muted_fg
-            )
+            val (badgeBgRes, badgeFgRes, badgeLabel) = when (event.action) {
+                FilterAction.ALLOWED -> Triple(R.color.badge_allowed_bg, R.color.badge_allowed_fg, "Allowed")
+                FilterAction.VIBRATED -> Triple(R.color.badge_vibrated_bg, R.color.badge_vibrated_fg, "Vibrated")
+                FilterAction.REJECTED -> Triple(R.color.badge_muted_bg, R.color.badge_muted_fg, "Rejected")
+                FilterAction.MUTED -> Triple(R.color.badge_muted_bg, R.color.badge_muted_fg, "Muted")
+            }
+
+            val badgeBg = ContextCompat.getColor(ctx, badgeBgRes)
+            val badgeFg = ContextCompat.getColor(ctx, badgeFgRes)
 
             ImageViewCompat.setImageTintList(binding.ivCallIcon, ColorStateList.valueOf(badgeFg))
 
@@ -63,13 +63,9 @@ class ActivityEventAdapter(
                 System.currentTimeMillis(),
                 DateUtils.MINUTE_IN_MILLIS
             )
-            binding.tvReasonAndTime.text = "${event.reason} â€¢ $relTime"
+            binding.tvReasonAndTime.text = "${event.reason} • $relTime"
 
-            binding.tvActionBadge.text = when (event.action) {
-                FilterAction.ALLOWED -> "Allowed"
-                FilterAction.MUTED -> "Muted"
-                FilterAction.REJECTED -> "Rejected"
-            }
+            binding.tvActionBadge.text = badgeLabel
             binding.tvActionBadge.backgroundTintList = ColorStateList.valueOf(badgeBg)
             binding.tvActionBadge.setTextColor(badgeFg)
 

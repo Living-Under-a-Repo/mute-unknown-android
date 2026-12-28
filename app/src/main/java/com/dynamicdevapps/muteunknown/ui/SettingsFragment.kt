@@ -9,7 +9,10 @@ import android.widget.Toast
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.color.MaterialColors
+import com.dynamicdevapps.muteunknown.R
+import com.dynamicdevapps.muteunknown.core.CallVibrationHelper
 import com.dynamicdevapps.muteunknown.data.PrefsManager
+import com.dynamicdevapps.muteunknown.data.UnknownCallAction
 import com.dynamicdevapps.muteunknown.databinding.FragmentSettingsBinding
 import com.dynamicdevapps.muteunknown.databinding.ItemAllowlistEntryBinding
 
@@ -53,6 +56,23 @@ class SettingsFragment : Fragment() {
             Toast.makeText(requireContext(), "Added \"$entry\" to Allowlist", Toast.LENGTH_SHORT).show()
         }
 
+        binding.rgUnknownAction.setOnCheckedChangeListener { _, checkedId ->
+            if (suppressCallbacks) return@setOnCheckedChangeListener
+            val action = when (checkedId) {
+                R.id.rbActionVibrate -> UnknownCallAction.VIBRATE
+                R.id.rbActionReject -> UnknownCallAction.REJECT
+                else -> UnknownCallAction.MUTE
+            }
+            prefs.unknownCallAction = action
+            if (action == UnknownCallAction.VIBRATE) {
+                CallVibrationHelper.vibrateForUnknownCall(requireContext(), isTest = true)
+            }
+        }
+
+        binding.btnTestVibrate.setOnClickListener {
+            CallVibrationHelper.vibrateForUnknownCall(requireContext(), isTest = true)
+        }
+
         binding.switchMutePrivate.setOnCheckedChangeListener { _, isChecked ->
             if (!suppressCallbacks) prefs.mutePrivateCallers = isChecked
         }
@@ -60,17 +80,17 @@ class SettingsFragment : Fragment() {
         binding.switchRepeatCallers.setOnCheckedChangeListener { _, isChecked ->
             if (!suppressCallbacks) prefs.allowRepeatCallers = isChecked
         }
-
-        binding.switchRejectCalls.setOnCheckedChangeListener { _, isChecked ->
-            if (!suppressCallbacks) prefs.rejectInsteadOfMuteCalls = isChecked
-        }
     }
 
     private fun refreshUi() {
         suppressCallbacks = true
+        when (prefs.unknownCallAction) {
+            UnknownCallAction.MUTE -> binding.rgUnknownAction.check(R.id.rbActionMute)
+            UnknownCallAction.VIBRATE -> binding.rgUnknownAction.check(R.id.rbActionVibrate)
+            UnknownCallAction.REJECT -> binding.rgUnknownAction.check(R.id.rbActionReject)
+        }
         binding.switchMutePrivate.isChecked = prefs.mutePrivateCallers
         binding.switchRepeatCallers.isChecked = prefs.allowRepeatCallers
-        binding.switchRejectCalls.isChecked = prefs.rejectInsteadOfMuteCalls
         suppressCallbacks = false
 
         refreshAllowlist()

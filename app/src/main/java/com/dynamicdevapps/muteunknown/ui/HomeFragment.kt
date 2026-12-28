@@ -17,9 +17,11 @@ import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.dynamicdevapps.muteunknown.R
+import com.dynamicdevapps.muteunknown.core.CallVibrationHelper
 import com.dynamicdevapps.muteunknown.core.ContactLookupHelper
 import com.dynamicdevapps.muteunknown.core.SetupStatusHelper
 import com.dynamicdevapps.muteunknown.data.PrefsManager
+import com.dynamicdevapps.muteunknown.data.UnknownCallAction
 import com.dynamicdevapps.muteunknown.databinding.FragmentHomeBinding
 
 class HomeFragment : Fragment() {
@@ -28,7 +30,7 @@ class HomeFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var prefs: PrefsManager
-    private var suppressSwitchCallbacks = false
+    private var suppressCallbacks = false
 
     private val requestContactsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -83,8 +85,22 @@ class HomeFragment : Fragment() {
 
     private fun setupListeners() {
         binding.switchMaster.setOnCheckedChangeListener { _, isChecked ->
-            if (suppressSwitchCallbacks) return@setOnCheckedChangeListener
+            if (suppressCallbacks) return@setOnCheckedChangeListener
             prefs.isMasterEnabled = isChecked
+            refreshUi()
+        }
+
+        binding.toggleUnknownAction.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (suppressCallbacks || !isChecked) return@addOnButtonCheckedListener
+            val action = when (checkedId) {
+                R.id.btnActionVibrate -> UnknownCallAction.VIBRATE
+                R.id.btnActionReject -> UnknownCallAction.REJECT
+                else -> UnknownCallAction.MUTE
+            }
+            prefs.unknownCallAction = action
+            if (action == UnknownCallAction.VIBRATE) {
+                CallVibrationHelper.vibrateForUnknownCall(requireContext(), isTest = true)
+            }
             refreshUi()
         }
 
@@ -128,25 +144,56 @@ class HomeFragment : Fragment() {
         binding.tvTestResult.visibility = View.VISIBLE
         if (result.isAllowed) {
             binding.tvTestResult.text =
-                "ALLOWED (${result.reason}): \"${result.displayName}\" â€” incoming calls will ring normally."
+                "ALLOWED (${result.reason}): \"${result.displayName}\" — incoming calls will ring normally."
             binding.tvTestResult.setTextColor(
                 ContextCompat.getColor(requireContext(), R.color.status_active_fg)
             )
         } else {
-            binding.tvTestResult.text =
-                "MUTED (${result.reason}): \"$query\" â€” incoming calls would be silenced."
-            binding.tvTestResult.setTextColor(
-                ContextCompat.getColor(requireContext(), R.color.badge_muted_fg)
-            )
+            val (label, outcome, colorRes) = when (prefs.unknownCallAction) {
+                UnknownCallAction.VIBRATE -> Triple(
+                    "VIBRATE",
+                    "incoming calls would vibrate silently (no ringtone).",
+                    R.color.badge_vibrated_fg
+                )
+                UnknownCallAction.REJECT -> Triple(
+                    "REJECT",
+                    "incoming calls would be sent straight to voicemail.",
+                    R.color.badge_muted_fg
+                )
+                UnknownCallAction.MUTE -> Triple(
+                    "MUTED",
+                    "incoming calls would be completely silenced.",
+                    R.color.badge_muted_fg
+                )
+            }
+            binding.tvTestResult.text = "$label (${result.reason}): \"$query\" — $outcome"
+            binding.tvTestResult.setTextColor(ContextCompat.getColor(requireContext(), colorRes))
         }
     }
 
     private fun refreshUi() {
         val ctx = requireContext()
+        val actionMode = prefs.unknownCallAction
 
-        suppressSwitchCallbacks = true
+        suppressCallbacks = true
         binding.switchMaster.isChecked = prefs.isMasterEnabled
-        suppressSwitchCallbacks = false
+        val targetToggleId = when (actionMode) {
+            UnknownCallAction.VIBRATE -> R.id.btnActionVibrate
+            UnknownCallAction.REJECT -> R.id.btnActionReject
+            UnknownCallAction.MUTE -> R.id.btnActionMute
+        }
+        if (binding.toggleUnknownAction.checkedButtonId != targetToggleId) {
+            binding.toggleUnknownAction.check(targetToggleId)
+        }
+        suppressCallbacks = false
+
+        binding.tvActionModeDesc.setText(
+            when (actionMode) {
+                UnknownCallAction.VIBRATE -> R.string.action_vibrate_desc
+                UnknownCallAction.REJECT -> R.string.action_reject_desc
+                UnknownCallAction.MUTE -> R.string.action_mute_desc
+            }
+        )
 
         val setupComplete = SetupStatusHelper.isSetupComplete(ctx)
         when {
@@ -169,12 +216,17 @@ class HomeFragment : Fragment() {
                 )
             }
             else -> {
+                val activeDescRes = when (actionMode) {
+                    UnknownCallAction.VIBRATE -> R.string.status_active_desc_vibrate
+                    UnknownCallAction.REJECT -> R.string.status_active_desc_reject
+                    UnknownCallAction.MUTE -> R.string.status_active_desc_mute
+                }
                 applyStatusBanner(
                     bgRes = R.color.status_active_bg,
                     fgRes = R.color.status_active_fg,
                     iconRes = R.drawable.ic_shield_check,
                     titleRes = R.string.status_active_title,
-                    descRes = R.string.status_active_desc
+                    descRes = activeDescRes
                 )
             }
         }
